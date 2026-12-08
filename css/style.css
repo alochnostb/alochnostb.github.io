@@ -1,0 +1,272 @@
+/* ============================================
+   alchnostb.ru - fresh start
+   ============================================ */
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: #fff;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* intro screen: tap to start */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #000;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+.intro.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro[hidden] {
+  display: none;
+}
+
+.intro-text {
+  color: #fff;
+  font-size: clamp(18px, 2.4vw, 22px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* 3D scene */
+.scene {
+  perspective: 1000px;
+}
+
+/* the card */
+.card {
+  position: relative;
+  width: min(760px, 94vw);
+  aspect-ratio: 16 / 10;
+  padding: 28px;
+  border-radius: 20px;
+  background: #000;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.18s ease-out;
+  overflow: hidden;
+}
+
+/* page views counter, top-left */
+.views {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  user-select: none;
+}
+
+.views-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  opacity: 1;
+}
+
+/* round avatar, top center */
+.avatar-wrap {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  margin: 0 auto;
+}
+
+.avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* sparkle decoration around the avatar */
+.avatar-decoration {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: decor-glow 3.6s ease-in-out infinite;
+}
+
+@keyframes decor-glow {
+  0%, 100% { opacity: 0.3; }
+  50%      { opacity: 1; }
+}
+
+/* nickname under the avatar */
+.nick-wrap {
+  position: relative;
+  width: fit-content;
+  margin: 16px auto 0;
+}
+
+.nick {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(22px, 4vw, 30px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+/* animated decoration over the whole nickname, tiled without distortion */
+.nick-decoration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("../assets/nick.gif");
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  background-position: left center;
+}
+
+/* social links, 2 x 2 grid under the nickname */
+.socials {
+  width: min(640px, 100%);
+  margin: 42px auto 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 32px;
+}
+
+.social {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 14px;
+  color: #fff;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.social:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.social-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+
+.social-icon img {
+  display: block;
+  width: 21px;
+  height: 21px;
+  opacity: 0.85;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.social:hover .social-icon img {
+  opacity: 1;
+  filter: brightness(1.3);
+}
+
+.social-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.social-arrow {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  transition: transform 0.18s ease-out;
+}
+
+.social-arrow svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.social:hover .social-arrow {
+  transform: translateX(4px);
+}
+
+/* staged intro reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.avatar-wrap.reveal {
+  transform: translateY(18px) scale(0.9);
+}
+
+.avatar-wrap.reveal.is-in {
+  transform: none;
+}
+
+.social.reveal {
+  pointer-events: none;
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.2s ease;
+}
+
+.social.reveal.is-in {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .card {
+    aspect-ratio: auto;
+  }
+
+  .socials {
+    grid-template-columns: 1fr;
+    width: min(360px, 100%);
+    margin-top: 30px;
+  }
+}

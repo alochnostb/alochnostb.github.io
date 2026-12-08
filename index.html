@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>alchnostb</title>
+  <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+  <div class="intro" id="intro" role="button" tabindex="0" aria-label="Тапни на экран">
+    <span class="intro-text">Тапни на экран &lt;3</span>
+  </div>
+  <noscript>
+    <style>
+      .intro { display: none; }
+      .reveal { opacity: 1; transform: none; }
+      .social.reveal { pointer-events: auto; }
+    </style>
+  </noscript>
+  <main id="app">
+    <div class="scene">
+      <section class="card" id="card" aria-label="Card">
+        <div class="views reveal" title="Просмотры" aria-label="Просмотры страницы">
+          <img class="views-icon" src="assets/eye.png?v=2" alt="">
+          <span class="views-count" id="view-count">—</span>
+        </div>
+        <div class="avatar-wrap reveal">
+          <img class="avatar" src="assets/avatar.png" alt="Avatar">
+          <img class="avatar-decoration" src="assets/avatar-decoration.png" alt="">
+        </div>
+        <div class="nick-wrap reveal">
+          <h1 class="nick">alchnostb #fsociety</h1>
+          <span class="nick-decoration" aria-hidden="true"></span>
+        </div>
+        <nav class="socials" aria-label="Соцсети">
+          <a class="social reveal" href="https://www.tiktok.com/@alochnostb_" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon"><img src="assets/icons/tiktok.svg?v=2" alt=""></span>
+            <span class="social-name">TikTok</span>
+            <span class="social-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg>
+            </span>
+          </a>
+          <a class="social reveal" href="https://t.me/alchnstb" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon"><img src="assets/icons/telegram.svg?v=2" alt=""></span>
+            <span class="social-name">Telegram</span>
+            <span class="social-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg>
+            </span>
+          </a>
+          <a class="social reveal" href="https://github.com/alochnostb" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon"><img src="assets/icons/github.svg?v=2" alt=""></span>
+            <span class="social-name">GitHub</span>
+            <span class="social-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg>
+            </span>
+          </a>
+          <a class="social reveal" href="https://discord.com/users/1423971956059017246" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon"><img src="assets/icons/discord.svg?v=2" alt=""></span>
+            <span class="social-name">Discord</span>
+            <span class="social-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg>
+            </span>
+          </a>
+        </nav>
+      </section>
+    </div>
+  </main>
+  <audio id="intro-audio" src="assets/intro.mp3" preload="auto"></audio>
+  <audio id="click-audio" src="assets/social-click.mp3" preload="auto"></audio>
+  <script src="js/main.js?v=4"></script>
+</body>
+</html>
