@@ -957,8 +957,8 @@ syncPlayUI();
 /* ---------- Счётчик просмотров (Tallywire: /hit — прибавить, /get — просто показать) ---------- */
 const viewsEl = document.getElementById("views-count");
 const VIEWS_NS = "alchnost_bio";
-const VIEWS_KEY = "views";
-const viewsCacheKey = "bio-views-cache";
+const VIEWS_KEY = "visits";
+const viewsCacheKey = "bio-views-cache-v2";
 let cachedViews = null;
 try { cachedViews = localStorage.getItem(viewsCacheKey); } catch {}
 if (cachedViews !== null && cachedViews !== "") {
