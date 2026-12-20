@@ -1,72 +1,1030 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>alchnostb</title>
-  <link rel="stylesheet" href="css/style.css?v=3">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>bio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+  :root {
+    --snow: #1e293b;
+    --muted: rgb(95 108 128 / .85);
+    --card-border: rgb(120 135 155 / .25);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; min-height: 100%; }
+
+  body {
+    min-height: 100dvh;
+    display: flex;
+    overflow-x: hidden;
+    background: #e9edf2;
+    color: var(--snow);
+    font-family: 'Manrope', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Главный фон: тот же шейдер, но размытый ---------- */
+  #bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+    /* Размытие + масштаб, чтобы края после blur не просвечивали */
+    filter: blur(3px) saturate(1.05) brightness(1.0);
+    transform: scale(1.06);
+  }
+
+  .grain {
+    position: fixed;
+    inset: -50%;
+    z-index: 2;
+    pointer-events: none;
+    opacity: .035;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: grain 1s steps(6) infinite;
+  }
+  @keyframes grain {
+    0% { transform: translate(0, 0); }
+    20% { transform: translate(-3%, 2%); }
+    40% { transform: translate(2%, -4%); }
+    60% { transform: translate(-4%, -1%); }
+    80% { transform: translate(3%, 3%); }
+    100% { transform: translate(0, 0); }
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(ellipse 115% 85% at 50% 45%, transparent 42%, rgb(58 68 84 / .38) 100%);
+  }
+
+  /* ---------- Стеклянная карточка по центру ---------- */
+  .card-wrapper {
+    position: relative;
+    z-index: 10;
+    width: min(94vw, 440px);
+    margin: auto;
+    padding: 28px 0;
+    perspective: 1100px;
+    /* До клика по стартовому экрану карточки нет — только надпись */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px) scale(.98);
+    transition: opacity .7s ease, transform .7s cubic-bezier(.22, 1, .36, 1), visibility .7s ease;
+  }
+  body.loaded .card-wrapper {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  .profile-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 24px;
+    border: 1px solid var(--card-border);
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / .55), rgb(255 255 255 / .28) 36%, rgb(238 242 246 / .38)),
+      rgb(255 255 255 / .42);
+    backdrop-filter: blur(16px) saturate(1.25) brightness(1.06);
+    -webkit-backdrop-filter: blur(16px) saturate(1.25) brightness(1.06);
+    box-shadow:
+      0 34px 90px -22px rgb(71 85 105 / .35),
+      0 0 50px -12px rgb(120 135 155 / .3),
+      inset 1px 2px 4px -2px rgb(255 255 255 / .9),
+      inset 0 0 28px rgb(255 255 255 / .5);
+    transition: transform .32s ease-out;
+    will-change: transform;
+  }
+
+  /* Обводка карточки: статичная рамка + белое свечение за курсором */
+  .profile-card::before,
+  .profile-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .45s ease;
+  }
+  .profile-card::before {
+    z-index: 2;
+    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgb(190 205 225 / .14), transparent 65%);
+  }
+  .profile-card::after {
+    z-index: 30;
+    padding: 2px;
+    opacity: .22;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / .98), rgb(190 205 225 / .6) 26%, transparent 62%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  .card-wrapper:hover .profile-card::before,
+  .profile-card.near::before { opacity: 1; }
+  .card-wrapper:hover .profile-card::after,
+  .profile-card.near::after { opacity: 1; }
+
+  /* ---------- Баннер: тот же шейдер, но резкий ---------- */
+  .banner {
+    position: relative;
+    height: 126px;
+    overflow: hidden;
+    /* запасной градиент, если WebGL не завёлся */
+    background: linear-gradient(118deg, #dfe6ee, #fff5f6 50%, #ffffff);
+  }
+  .banner-gl {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .banner-shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgb(255 255 255 / .25), transparent 38%, rgb(255 255 255 / .45));
+  }
+  .views-counter {
+    position: absolute;
+    z-index: 3;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgb(120 135 155 / .35);
+    background: rgb(255 255 255 / .55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-shadow: none;
+    transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+  }
+  .views-counter i { color: #64748b; font-size: 13px; transition: transform .25s ease; }
+  .views-counter:hover {
+    transform: translateY(-1px);
+    border-color: rgb(120 135 155 / .6);
+    box-shadow: 0 6px 18px -6px rgb(100 115 135 / .55);
+  }
+  .views-counter:hover i { transform: scale(1.2); }
+
+  .card-body { padding: 0 22px 24px; }
+
+  /* Аватар */
+  .avatar-wrapper {
+    position: relative;
+    z-index: 4;
+    width: 108px;
+    height: 108px;
+    margin: -52px auto 0;
+    border-radius: 50%;
+    padding: 4px;
+    background: linear-gradient(145deg, #ffffff, #cbd5e1 55%, #ffffff);
+    box-shadow: 0 14px 34px -8px rgb(71 85 105 / .45), 0 0 26px -4px rgb(148 163 184 / .55);
+  }
+  .avatar-face {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 32% 26%, #64748b, #334155 58%, #0f172a);
+  }
+  .avatar-face .flake { width: 54px; height: 54px; color: #fff; filter: drop-shadow(0 0 10px rgb(255 255 255 / .75)); }
+  .avatar-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .online-dot {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    z-index: 5;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #4ade80;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 12px rgb(74 222 128 / .8);
+  }
+
+  /* Имя, статус, био */
+  .name {
+    margin: 16px 12px 0;
+    text-align: center;
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 700;
+    font-size: clamp(25px, 7vw, 34px);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-shadow: 0 0 26px rgb(100 115 135 / .3), 0 2px 10px rgb(255 255 255 / .7);
+  }
+  .tags {
+    margin-top: 14px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tag {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgb(120 135 155 / .25);
+    background: rgb(255 255 255 / .55);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--snow);
+  }
+  .tag-hash { color: #64748b; font-weight: 800; }
+
+  .link-card:focus-visible {
+    outline: 2px solid #64748b;
+    outline-offset: 3px;
+  }
+
+  /* Разделитель */
+  .ornament {
+    margin: 24px 36px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #94a3b8;
+  }
+  .ornament::before, .ornament::after { content: ""; height: 1px; flex: 1; }
+  .ornament::before { background: linear-gradient(90deg, transparent, rgb(148 163 184 / .55)); }
+  .ornament::after { background: linear-gradient(90deg, rgb(148 163 184 / .55), transparent); }
+  .ornament .flake { width: 17px; height: 17px; filter: drop-shadow(0 0 7px rgb(148 163 184 / .7)); }
+
+  /* Ссылки */
+  .links {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .link-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px 8px;
+    border-radius: 999px;
+    border: 1px solid rgb(120 135 155 / .22);
+    background: rgb(255 255 255 / .5);
+    color: var(--snow);
+    text-decoration: none;
+    transition: transform .25s ease, background .25s ease, border-color .25s ease, box-shadow .25s ease;
+  }
+  .link-card:hover {
+    transform: translateY(-2px);
+    background: rgb(255 255 255 / .78);
+    border-color: rgb(120 135 155 / .55);
+    box-shadow: 0 14px 32px -12px rgb(100 115 135 / .5);
+  }
+  .link-icon {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    color: #fff;
+    background: linear-gradient(140deg, #475569, #1e293b);
+    box-shadow: 0 8px 20px -6px rgb(51 65 85 / .5), inset 0 1px 2px rgb(255 255 255 / .35);
+  }
+  .link-body { flex: 0 1 auto; min-width: 0; text-align: left; }
+  .link-label {
+    display: block;
+    font-size: clamp(12px, 3.8vw, 14px);
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .link-handle {
+    display: none;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .link-arrow { font-size: 12px; color: var(--muted); opacity: .75; }
+
+  .liquid-defs { position: absolute; width: 0; height: 0; }
+
+  /* Стартовый экран: виден до первого клика, карточка скрыта */
+  #enter-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    border: 0;
+    cursor: pointer;
+    background: rgb(255 255 255 / .18);
+    color: var(--snow);
+    font: inherit;
+    transition: opacity .55s ease, visibility .55s ease;
+  }
+  #enter-screen.leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+  #enter-screen .enter-text {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: .18em;
+    text-shadow: 0 2px 18px rgb(255 255 255 / .9), 0 0 22px rgb(148 163 184 / .35);
+    animation: enterPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes enterPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+  #enter-screen:focus-visible { outline: 2px solid #64748b; outline-offset: -6px; }
+
+  /* Медиаплеер */
+  .audio-player {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1px solid rgb(120 135 155 / .22);
+    background: rgb(255 255 255 / .55);
+  }
+  .player-info { display: flex; align-items: center; gap: 12px; }
+  .track-cover {
+    flex: 0 0 auto;
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 20px -6px rgb(71 85 105 / .4), inset 0 0 0 1px rgb(255 255 255 / .5);
+  }
+  .track-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .track-meta { flex: 1; min-width: 0; text-align: left; }
+  .track-title {
+    font-size: 17px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .track-artist-row { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+  .track-artist { font-size: 13px; color: var(--muted); }
+
+
+  .play-btn {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 44px;
+    border: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    color: #334155;
+    font-size: 27px;
+    background: transparent;
+    filter: drop-shadow(0 0 10px rgb(100 116 139 / .35));
+    transition: transform .2s ease, color .2s ease;
+  }
+  .play-btn:hover { transform: scale(1.12); color: #0f172a; }
+  .play-btn:focus-visible, .ctrl-btn:focus-visible, .progress-bar:focus-visible, #volume:focus-visible {
+    outline: 2px solid #64748b;
+    outline-offset: 3px;
+  }
+
+  .progress-row { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+  .time-label {
+    min-width: 34px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: rgb(120 135 155 / .18);
+    cursor: pointer;
+  }
+  .progress-fill {
+    position: relative;
+    height: 100%;
+    width: 0%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #94a3b8, #475569);
+    box-shadow: 0 0 10px rgb(100 116 139 / .5);
+    pointer-events: none;
+  }
+  .progress-fill::after {
+    content: "";
+    position: absolute;
+    right: -5px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 8px rgb(100 116 139 / .55), inset 0 0 0 2px #475569;
+  }
+  .volume-wrap {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  #volume { width: clamp(52px, 20vw, 86px); accent-color: #64748b; cursor: pointer; }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding: 0 2px;
+  }
+  .ctrl-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    color: rgb(100 115 135 / .7);
+    font-size: 16px;
+    background: transparent;
+    transition: color .2s ease, transform .2s ease;
+  }
+  .ctrl-btn:hover { color: #334155; transform: translateY(-1px); }
+  .ctrl-btn.active { color: #334155; }
+  .ctrl-btn.active::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #334155;
+    box-shadow: 0 0 7px rgb(51 65 85 / .8);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .grain, #enter-screen .enter-text { animation: none !important; }
+  }
+</style>
 </head>
 <body>
-  <div class="intro" id="intro" role="button" tabindex="0" aria-label="Тапни на экран">
-    <span class="intro-text">Тапни на экран &lt;3</span>
-  </div>
-  <noscript>
-    <style>
-      .intro { display: none; }
-      .reveal { opacity: 1; transform: none; }
-      .social.reveal { pointer-events: auto; }
-    </style>
-  </noscript>
-  <main id="app">
-    <div class="scene">
-      <section class="card" id="card" aria-label="Card">
-        <div class="views reveal" title="Просмотры" aria-label="Просмотры страницы">
-          <img class="views-icon" src="assets/eye.png?v=2" alt="">
-          <span class="views-count" id="view-count">—</span>
-        </div>
-        <div class="avatar-wrap reveal">
-          <img class="avatar" src="assets/avatar.png" alt="Avatar">
-          <img class="avatar-decoration" src="assets/avatar-decoration.png" alt="">
-        </div>
-        <div class="nick-wrap reveal">
-          <h1 class="nick">alchnostb #fsociety</h1>
-          <span class="nick-decoration" aria-hidden="true"></span>
-        </div>
-        <nav class="socials" aria-label="Соцсети">
-          <a class="social reveal" href="https://www.tiktok.com/@alochnostb_" target="_blank" rel="noopener noreferrer">
-            <span class="social-icon"><img src="assets/icons/tiktok.svg?v=2" alt=""></span>
-            <span class="social-name">TikTok</span>
-            <span class="social-arrow" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg>
-            </span>
-          </a>
-          <a class="social reveal" href="https://t.me/alchnstb" target="_blank" rel="noopener noreferrer">
-            <span class="social-icon"><img src="assets/icons/telegram.svg?v=2" alt=""></span>
-            <span class="social-name">Telegram</span>
-            <span class="social-arrow" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg>
-            </span>
-          </a>
-          <a class="social reveal" href="https://github.com/alochnostb" target="_blank" rel="noopener noreferrer">
-            <span class="social-icon"><img src="assets/icons/github.svg?v=2" alt=""></span>
-            <span class="social-name">GitHub</span>
-            <span class="social-arrow" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg>
-            </span>
-          </a>
-          <a class="social reveal" href="https://discord.com/users/1423971956059017246" target="_blank" rel="noopener noreferrer">
-            <span class="social-icon"><img src="assets/icons/discord.svg?v=2" alt=""></span>
-            <span class="social-name">Discord</span>
-            <span class="social-arrow" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg>
-            </span>
-          </a>
-        </nav>
-      </section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="icon-snowflake" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/>
+      <circle cx="12" cy="12" r="3.2"/>
+    </g>
+  </symbol>
+</svg>
+
+<svg class="liquid-defs" aria-hidden="true">
+  <filter id="liquid-in" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.011 0.017" numOctaves="2" seed="7" result="noise"/>
+    <feDisplacementMap id="liquid-ripple" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<!-- Главный фон (размыт CSS-фильтром) -->
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<button id="enter-screen" type="button" aria-label="Войти и включить музыку">
+  <span class="enter-text">[ click anywhere ]</span>
+</button>
+
+<div class="card-wrapper">
+  <main class="profile-card" id="card">
+
+    <!-- Баннер: тот же шейдер, без размытия -->
+    <div class="banner">
+      <canvas id="banner-gl" class="banner-gl"></canvas>
+      <div class="banner-shade" aria-hidden="true"></div>
+      <span class="views-counter" title="Просмотры страницы"><i class="fa-regular fa-eye" aria-hidden="true"></i><span id="views-count">…</span></span>
     </div>
+
+    <div class="card-body">
+      <div class="avatar-wrapper">
+        <div class="avatar-face">
+          <svg class="flake" aria-hidden="true"><use href="#icon-snowflake"/></svg>
+          <img class="has-avatar-img" alt="" hidden>
+        </div>
+        <span class="online-dot" aria-label="онлайн"></span>
+      </div>
+
+      <h1 class="name" id="name">твой ник</h1>
+
+      <div class="tags" aria-label="Теги">
+        <span class="tag"><span class="tag-hash">#</span>fsociety</span>
+        <span class="tag"><span class="tag-hash">#</span>Development</span>
+      </div>
+
+      <section class="audio-player" id="audio-player" aria-label="Музыка">
+        <div class="player-info">
+          <div class="track-cover">
+            <img src="cover-cat.png" alt="Обложка трека kwae13.thirteen">
+          </div>
+          <div class="track-meta">
+            <div class="track-title">kwae13.thirteen</div>
+            <div class="track-artist-row">
+              <span class="track-artist">kwae13</span>
+            </div>
+          </div>
+          <div class="volume-wrap">
+            <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+            <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Громкость">
+          </div>
+        </div>
+        <div class="progress-row">
+          <span class="time-label" id="time-current">0:00</span>
+          <div class="progress-bar" id="progress-bar" role="slider" tabindex="0" aria-label="Позиция трека" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <span class="time-label" id="time-total">0:00</span>
+        </div>
+        <div class="controls-row">
+          <button class="ctrl-btn" id="shuffle-btn" type="button" aria-label="Случайный порядок" aria-pressed="false">
+            <i class="fa-solid fa-shuffle"></i>
+          </button>
+          <button class="ctrl-btn" id="prev-btn" type="button" aria-label="Сначала трека">
+            <i class="fa-solid fa-backward-step"></i>
+          </button>
+          <button class="play-btn" id="play-btn" type="button" aria-label="Пауза">
+            <i class="fa-solid fa-pause"></i>
+          </button>
+          <button class="ctrl-btn" id="next-btn" type="button" aria-label="Следующий трек">
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+          <button class="ctrl-btn active" id="repeat-btn" type="button" aria-label="Повтор" aria-pressed="true">
+            <i class="fa-solid fa-repeat"></i>
+          </button>
+        </div>
+        <audio id="track-audio" src="kwae13-thirteen.mp3" preload="metadata" loop></audio>
+      </section>
+
+      <div class="ornament" aria-hidden="true">
+        <svg class="flake"><use href="#icon-snowflake"/></svg>
+      </div>
+
+      <nav class="links" id="links" aria-label="Ссылки"></nav>
+    </div>
+
   </main>
-  <audio id="intro-audio" src="assets/intro.mp3" preload="auto"></audio>
-  <audio id="click-audio" src="assets/social-click.mp3" preload="auto"></audio>
-  <script src="js/main.js?v=4"></script>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   НАСТРОЙКИ — меняй всё здесь.
+   avatar: "" — пусто значит снежинка-заглушка; вставь ссылку на картинку,
+   и она появится в большом и маленьком аватаре.
+   ============================================================ */
+const CONFIG = {
+  name: "алчность",
+  avatar: "avatar.jpg",
+  links: [
+    { label: "TikTok", handle: "@alochnostb_", url: "https://www.tiktok.com/@alochnostb_", icon: "fa-brands fa-tiktok" },
+    { label: "Telegram", handle: "@alchnstb", url: "https://t.me/alchnstb", icon: "fa-brands fa-telegram" },
+    { label: "Discord", handle: "1548640015230181428", url: "https://discord.com/users/1548640015230181428", icon: "fa-brands fa-discord" }
+  ],
+  /* Палитра шейдера — одна на главный фон и на баннер:
+     deep — серые тени складок, mid — светло-серый шёлк, light — тёплый белый, flash — белый блик */
+  palette: {
+    deep:  "#46586e",
+    mid:   "#93a5bc",
+    light: "#e8edf3",
+    flash: "#ffffff"
+  }
+};
+
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Заполнение из CONFIG ---------- */
+document.title = CONFIG.name + " • bio";
+document.getElementById("name").textContent = CONFIG.name;
+
+if (CONFIG.avatar) {
+  document.querySelectorAll(".has-avatar-img").forEach((img) => {
+    img.src = CONFIG.avatar;
+    img.hidden = false;
+  });
+}
+
+const linksBox = document.getElementById("links");
+for (const link of CONFIG.links) {
+  const a = document.createElement("a");
+  a.className = "link-card";
+  a.href = link.url;
+  if (/^https?:\/\//.test(link.url)) {
+    a.target = "_blank";
+    a.rel = "noopener";
+  }
+  a.innerHTML =
+    '<span class="link-icon"><i class="' + link.icon + '"></i></span>' +
+    '<span class="link-body"><span class="link-label"></span><span class="link-handle"></span></span>';
+  a.querySelector(".link-label").textContent = link.label;
+  a.querySelector(".link-handle").textContent = link.handle;
+  linksBox.appendChild(a);
+}
+
+/* ---------- Шёлковый шейдер (один код — на фон и на баннер) ---------- */
+const hexToRgb01 = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
+
+const VS = `
+  attribute vec2 p;
+  void main() { gl_Position = vec4(p, 0.0, 1.0); }
+`;
+
+const FS = `
+  precision highp float;
+  uniform vec2 uRes;
+  uniform float uTime;
+  uniform vec2 uMouse;
+  uniform float uIntro, uFront;
+  uniform vec2 uOrigin;
+  uniform vec3 uDeep, uMid, uLight, uFlash;
+
+  vec2 grad(vec2 p) {
+    p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+    return -1.0 + 2.0 * fract(sin(p) * 43758.5453);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(dot(grad(i), f), dot(grad(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), u.x),
+               mix(dot(grad(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), dot(grad(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0)), u.x), u.y);
+  }
+
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < 4; i++) {
+      v += a * noise(p);
+      p = rot * p * 2.03;
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+
+    /* Волна появления: кольцо от точки клика расходится по ткани */
+    vec2 c = uv - uOrigin;
+    float d = length(c);
+    float edge = d - uFront;
+    float wave = exp(-edge * edge / 0.012) * sin(3.14159 * uIntro);
+    uv += c / max(d, 0.0001) * sin(edge * 38.0) * wave * 0.035;
+
+    vec2 p = uv * 0.72 * mix(0.82, 1.0, uIntro) + uMouse * 0.018;
+    float t = uTime * 0.045;
+
+    vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, 1.3) - t));
+    vec2 w = vec2(fbm(p + 1.9 * q + vec2(1.7, 9.2) + t * 1.2),
+                  fbm(p + 1.9 * q + vec2(8.3, 2.8) - t));
+    float f = fbm(p + 2.4 * w);
+    float v = clamp(f * 1.7 + 0.4, 0.0, 1.0);
+
+    vec3 col = uDeep;
+    col = mix(col, uMid,   smoothstep(0.28, 0.48, v));
+    col = mix(col, uLight, smoothstep(0.55, 0.78, v));
+    col = mix(col, uFlash, smoothstep(0.82, 1.00, v) * 0.45);
+
+    float sheen = pow(clamp(dot(normalize(vec3(w * 2.0, 1.0)), normalize(vec3(0.4, 0.6, 0.7))), 0.0, 1.0), 6.0);
+    col += uFlash * sheen * 0.14 * smoothstep(0.45, 0.8, v);
+
+    col += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 200.0;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+function createSilk(canvas, resScale) {
+  const gl = canvas.getContext("webgl", { antialias: false, alpha: false });
+  if (!gl) return null;
+
+  const compile = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  };
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  const U = {};
+  for (const name of ["uRes", "uTime", "uMouse", "uIntro", "uFront", "uOrigin", "uDeep", "uMid", "uLight", "uFlash"]) {
+    U[name] = gl.getUniformLocation(prog, name);
+  }
+  gl.uniform3fv(U.uDeep,  hexToRgb01(CONFIG.palette.deep));
+  gl.uniform3fv(U.uMid,   hexToRgb01(CONFIG.palette.mid));
+  gl.uniform3fv(U.uLight, hexToRgb01(CONFIG.palette.light));
+  gl.uniform3fv(U.uFlash, hexToRgb01(CONFIG.palette.flash));
+
+  function resize() {
+    canvas.width  = Math.max(2, Math.round(canvas.clientWidth  * resScale));
+    canvas.height = Math.max(2, Math.round(canvas.clientHeight * resScale));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  addEventListener("resize", resize);
+  resize();
+
+  return (time, mx, my, intro, front, ox, oy) => {
+    gl.uniform2f(U.uRes, canvas.width, canvas.height);
+    gl.uniform1f(U.uTime, time);
+    gl.uniform2f(U.uMouse, mx, my);
+    gl.uniform1f(U.uIntro, intro);
+    gl.uniform1f(U.uFront, front);
+    gl.uniform2f(U.uOrigin, ox, oy);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+}
+
+/* Главный фон рендерим в низком разрешении + CSS-блюр сверху — совсем мягкий.
+   Баннер в нормальном разрешении и без блюра — резкий и детальный. */
+const drawBg     = createSilk(document.getElementById("bg"), 0.65);
+const drawBanner = createSilk(document.getElementById("banner-gl"), 0.6);
+
+let mx = 0, my = 0, tx = 0, ty = 0;
+let mouseClientX = innerWidth / 2, mouseClientY = innerHeight / 2;
+addEventListener("pointermove", (e) => {
+  mouseClientX = e.clientX;
+  mouseClientY = e.clientY;
+  tx = (e.clientX / innerWidth  - 0.5) * 2;
+  ty = (e.clientY / innerHeight - 0.5) * 2;
+});
+
+/* Анимация появления после клика: волна в шейдере + жидкий наплыв карточки */
+const INTRO_MS = reducedMotion ? 600 : 1800;
+const CARD_DELAY = reducedMotion ? 0 : 250;
+const CARD_MS = reducedMotion ? 500 : 1500;
+let introStart = -1;
+let introOx = 0, introOy = 0;
+let introDone = false;
+const liquidRipple = document.querySelector("#liquid-ripple");
+const liquidCard = document.getElementById("card");
+const easeInOutCubic = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+function tickCardIntro(now) {
+  if (introStart < 0 || introDone) return;
+  const t = now - introStart;
+  const q = Math.min(1, Math.max(0, (t - CARD_DELAY) / CARD_MS));
+  if (q <= 0) return;
+  const e = 1 - Math.pow(1 - q, 3);
+  if (q < 1) {
+    liquidCard.style.opacity = Math.min(1, q * 2.2).toFixed(3);
+    liquidCard.style.scale = (0.93 + 0.07 * e).toFixed(4);
+    liquidCard.style.translate = "0px " + (26 * (1 - e)).toFixed(1) + "px";
+    if (!reducedMotion) {
+      liquidRipple.setAttribute("scale", ((1 - e) * (1 - e) * 150).toFixed(1));
+      liquidCard.style.filter = "url(#liquid-in) blur(" + ((1 - e) * 10).toFixed(1) + "px)";
+    }
+  } else {
+    for (const prop of ["opacity", "scale", "translate", "filter"]) liquidCard.style[prop] = "";
+    introDone = true;
+  }
+}
+
+function frame(now) {
+  mx += (tx - mx) * 0.022;
+  my += (ty - my) * 0.022;
+
+  let intro = 0, front = 0;
+  if (introStart >= 0 && !introDone) {
+    const p = Math.min(1, Math.max(0, (now - introStart) / INTRO_MS));
+    intro = easeInOutCubic(p);
+    front = 2.4 * (1 - Math.pow(1 - p, 2));
+    tickCardIntro(now);
+  } else if (introDone) {
+    intro = 1;
+    front = 2.4;
+  }
+
+  const t = now * 0.001;
+  if (drawBg) drawBg(t, mx, my, intro, front, introOx, introOy);
+  if (drawBanner) drawBanner(t, mx, my, intro, front, introOx, introOy);
+  if (!reducedMotion || (introStart >= 0 && !introDone)) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- Медиаплеер и стартовый экран ---------- */
+const audio = document.getElementById("track-audio");
+const player = document.getElementById("audio-player");
+const playBtn = document.getElementById("play-btn");
+const progressBar = document.getElementById("progress-bar");
+const progressFill = document.getElementById("progress-fill");
+const timeCurrent = document.getElementById("time-current");
+const timeTotal = document.getElementById("time-total");
+const volumeInput = document.getElementById("volume");
+audio.volume = 0.8;
+
+const fmtTime = (s) => {
+  if (!isFinite(s) || s < 0) return "0:00";
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ":" + String(sec).padStart(2, "0");
+};
+
+function syncPlayUI() {
+  const playing = !audio.paused;
+  player.classList.toggle("playing", playing);
+  playBtn.innerHTML = '<i class="fa-solid ' + (playing ? "fa-pause" : "fa-play") + '"></i>';
+  playBtn.setAttribute("aria-label", playing ? "Пауза" : "Играть");
+}
+audio.addEventListener("play", syncPlayUI);
+audio.addEventListener("pause", syncPlayUI);
+audio.addEventListener("loadedmetadata", () => {
+  timeTotal.textContent = fmtTime(audio.duration);
+});
+audio.addEventListener("timeupdate", () => {
+  timeCurrent.textContent = fmtTime(audio.currentTime);
+  if (isFinite(audio.duration) && audio.duration > 0) {
+    const pct = (audio.currentTime / audio.duration) * 100;
+    progressFill.style.width = pct.toFixed(2) + "%";
+    progressBar.setAttribute("aria-valuenow", String(Math.round(pct)));
+  }
+});
+
+playBtn.addEventListener("click", () => {
+  if (audio.paused) { audio.play().catch(() => {}); }
+  else { audio.pause(); }
+});
+audio.addEventListener("ended", syncPlayUI);
+
+/* Кнопки ряда управления (трек один — prev/next начинают его заново) */
+const shuffleBtn = document.getElementById("shuffle-btn");
+const prevBtn = document.getElementById("prev-btn");
+const nextBtn = document.getElementById("next-btn");
+const repeatBtn = document.getElementById("repeat-btn");
+
+shuffleBtn.addEventListener("click", () => {
+  const on = shuffleBtn.classList.toggle("active");
+  shuffleBtn.setAttribute("aria-pressed", String(on));
+});
+prevBtn.addEventListener("click", () => {
+  audio.currentTime = 0;
+});
+nextBtn.addEventListener("click", () => {
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+});
+repeatBtn.addEventListener("click", () => {
+  audio.loop = !audio.loop;
+  repeatBtn.classList.toggle("active", audio.loop);
+  repeatBtn.setAttribute("aria-pressed", String(audio.loop));
+});
+
+progressBar.addEventListener("click", (e) => {
+  if (!isFinite(audio.duration) || audio.duration <= 0) return;
+  const r = progressBar.getBoundingClientRect();
+  const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  audio.currentTime = ratio * audio.duration;
+});
+progressBar.addEventListener("keydown", (e) => {
+  if (!isFinite(audio.duration)) return;
+  if (e.key === "ArrowRight") audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
+  else if (e.key === "ArrowLeft") audio.currentTime = Math.max(0, audio.currentTime - 5);
+  else if (e.key === "Home") audio.currentTime = 0;
+  else if (e.key === "End") audio.currentTime = audio.duration;
+  else return;
+  e.preventDefault();
+});
+
+volumeInput.addEventListener("input", () => {
+  audio.volume = parseFloat(volumeInput.value);
+});
+
+/* Браузер не даст музыке играть сама — стартуем по клику по экрану */
+const enterScreen = document.getElementById("enter-screen");
+enterScreen.addEventListener("click", () => {
+  introStart = performance.now();
+  const minDim = Math.min(innerWidth, innerHeight) || 1;
+  introOx = (mouseClientX - innerWidth / 2) / minDim;
+  introOy = (innerHeight / 2 - mouseClientY) / minDim;
+  if (!reducedMotion) liquidCard.style.opacity = "0";
+  document.body.classList.add("loaded");
+  audio.play().catch(() => {});
+  enterScreen.classList.add("leaving");
+  setTimeout(() => enterScreen.remove(), 650);
+});
+syncPlayUI();
+
+/* ---------- Счётчик просмотров (Tallywire: /hit — прибавить, /get — просто показать) ---------- */
+const viewsEl = document.getElementById("views-count");
+const VIEWS_NS = "alchnost_bio";
+const VIEWS_KEY = "views";
+const viewsCacheKey = "bio-views-cache";
+let cachedViews = null;
+try { cachedViews = localStorage.getItem(viewsCacheKey); } catch {}
+if (cachedViews !== null && cachedViews !== "") {
+  const n = Number(cachedViews);
+  if (isFinite(n)) viewsEl.textContent = n.toLocaleString("ru-RU");
+}
+
+async function loadViews() {
+  let alreadyCounted = false;
+  try { alreadyCounted = sessionStorage.getItem("bio-view-counted") === "1"; } catch {}
+  const mode = alreadyCounted ? "get" : "hit";
+  try {
+    const res = await fetch(
+      "https://tallywire.cronpulse.workers.dev/" + mode + "/" + VIEWS_NS + "/" + VIEWS_KEY,
+      { cache: "no-store" }
+    );
+    if (!res.ok) throw new Error("views status " + res.status);
+    const data = await res.json();
+    if (typeof data.value === "number") {
+      viewsEl.textContent = data.value.toLocaleString("ru-RU");
+      try { localStorage.setItem(viewsCacheKey, String(data.value)); } catch {}
+      if (!alreadyCounted) {
+        try { sessionStorage.setItem("bio-view-counted", "1"); } catch {}
+      }
+    }
+  } catch {
+    if (!cachedViews) viewsEl.textContent = "—";
+  }
+}
+loadViews();
+
+/* ---------- Наклон карточки за курсором + свечение обводки рядом ---------- */
+const tiltCard = document.getElementById("card");
+const canTilt = !reducedMotion && matchMedia("(hover: hover)").matches;
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
+addEventListener("pointermove", (e) => {
+  const r = tiltCard.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width;   /* 0 слева — 1 справа */
+  const py = (e.clientY - r.top) / r.height;   /* 0 сверху — 1 снизу */
+  const inside = px >= 0 && px <= 1 && py >= 0 && py <= 1;
+
+  /* Расстояние от курсора до карточки, если он снаружи */
+  const dx = px < 0 ? r.left - e.clientX : px > 1 ? e.clientX - r.right : 0;
+  const dy = py < 0 ? r.top - e.clientY : py > 1 ? e.clientY - r.bottom : 0;
+  tiltCard.classList.toggle("near", Math.hypot(dx, dy) <= 70);
+
+  /* Точка свечения на обводке (прижимается к краю, когда курсор рядом снаружи) */
+  tiltCard.style.setProperty("--mx", (clamp01(px) * 100).toFixed(1) + "%");
+  tiltCard.style.setProperty("--my", (clamp01(py) * 100).toFixed(1) + "%");
+
+  if (canTilt && inside) {
+    const maxTilt = 9;                            /* градусы наклона от центра */
+    const rotateY = (px - 0.5) * 2 * maxTilt;
+    const rotateX = (0.5 - py) * 2 * maxTilt;
+    tiltCard.style.transform =
+      "rotateX(" + rotateX.toFixed(2) + "deg) rotateY(" + rotateY.toFixed(2) + "deg)";
+  } else if (canTilt) {
+    tiltCard.style.transform = "";
+  }
+});
+
+document.addEventListener("mouseleave", () => {
+  tiltCard.style.transform = "";
+  tiltCard.classList.remove("near");
+});
+</script>
 </body>
 </html>
