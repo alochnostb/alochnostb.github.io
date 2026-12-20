@@ -958,12 +958,14 @@ syncPlayUI();
 const viewsEl = document.getElementById("views-count");
 const VIEWS_NS = "alchnost_bio";
 const VIEWS_KEY = "visits";
+/* База со старого сайта: там было ~400 просмотров, новый счётчик растёт поверх неё */
+const VIEWS_BASE = 400;
 const viewsCacheKey = "bio-views-cache-v2";
 let cachedViews = null;
 try { cachedViews = localStorage.getItem(viewsCacheKey); } catch {}
 if (cachedViews !== null && cachedViews !== "") {
   const n = Number(cachedViews);
-  if (isFinite(n)) viewsEl.textContent = n.toLocaleString("ru-RU");
+  if (isFinite(n)) viewsEl.textContent = (n + VIEWS_BASE).toLocaleString("ru-RU");
 }
 
 async function loadViews() {
@@ -978,7 +980,7 @@ async function loadViews() {
     if (!res.ok) throw new Error("views status " + res.status);
     const data = await res.json();
     if (typeof data.value === "number") {
-      viewsEl.textContent = data.value.toLocaleString("ru-RU");
+      viewsEl.textContent = (data.value + VIEWS_BASE).toLocaleString("ru-RU");
       try { localStorage.setItem(viewsCacheKey, String(data.value)); } catch {}
       if (!alreadyCounted) {
         try { sessionStorage.setItem("bio-view-counted", "1"); } catch {}
